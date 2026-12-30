@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import Article from '../../components/Article.astro';
+import { KATEX } from '../../lib/math';
+import { samples } from '../../lib/samples';
+const sample = samples.find((s) => s.id === Astro.params.id);
+if (!sample) return new Response('Not found', { status: 404 });
+let html = sample.html;
+const math = html.includes('class="math"');
+if (math) {
+  // Formulas are drawn here, so the page arrives finished.
+  const { default: katex } = await import('katex');
+  html = html.replace(/(<(div|span) class="math">)(.*?)(?=<\/\2>)/gs, (_m, open, tag, latex) =>
+    open + katex.renderToString(latex.replaceAll('&amp;', '&'), { ...KATEX, displayMode: tag === 'div' }));
+}
+---
+<Base title={`${sample.title} | Notes Cache`} tab="samples" math={math}>
+  <main><div class="bar"><a class="btn small" href="/">back</a></div><Article title={sample.title} html={html} bannerGuide={sample.bannerGuide} /></main>
+</Base>

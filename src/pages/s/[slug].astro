@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import Article from '../../components/Article.astro';
+import NotFound from '../../components/NotFound.astro';
+import { unchanged } from '../../lib/http';
+import { getSharedNote } from '../../lib/notes';
+import { day } from '../../lib/dates';
+const slug = Astro.params.slug!;
+const note = await getSharedNote(slug, Astro.locals.guest);
+if (!note) Astro.response.status = 404;
+const same = note && unchanged(Astro, note.updated_at, note.likes, note.liked);
+if (same) return same;
+---
+<Base title={note?.title ?? 'Not found | Notes Cache'} description={note ? note.excerpt || 'A note on Notes Cache' : undefined} image={note?.cover} math={!!note?.html?.includes('class="katex')}>
+  {note ? (
+    <main>
+      <Article title={note.title} html={note.html!} words={note.words} cover={note.cover} date={day(note.updated_at)}>
+        <div class="like-row">
+          <button class="btn like" type="button" data-action="like" data-slug={slug} aria-label="Like" aria-pressed={note.liked ? 'true' : 'false'}>♥ <span data-count>{note.likes}</span></button>
+        </div>
+      </Article>
+    </main>
+  ) : <NotFound />}
+</Base>

@@ -1,0 +1,65 @@
+---
+import '../styles/global.css';
+import { day } from '../lib/dates';
+import Ticker from '../components/Ticker.astro';
+import katexCss from 'katex/dist/katex.min.css?inline';
+interface Props { title: string; tab?: 'notes' | 'favourites' | 'samples'; description?: string; noindex?: boolean; image?: string | null; math?: boolean }
+const { title, tab, description, noindex = true, image, math = false } = Astro.props;
+const tabs = [['notes', '/notes', 'Notes'], ['favourites', '/favourites', 'Favourites'], ['samples', '/', 'Samples']] as const;
+// The browser gets a page ready while the pointer rests on its link, so it opens at once.
+const ahead = {
+  prerender: [{
+    where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/new' } }, { not: { href_matches: '/n/*/edit' } }, { not: { href_matches: '/api/*' } }, { not: { href_matches: '/img/*' } }] },
+    eagerness: 'moderate',
+  }],
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>{title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {noindex && <meta name="robots" content="noindex" />}
+    {description && <meta name="description" content={description} />}
+    {description && <meta property="og:title" content={title} />}
+    {description && <meta property="og:description" content={description} />}
+    {image && <meta property="og:image" content={new URL(image, Astro.url).href} />}
+    <script src="../scripts/site.ts"></script>
+    {math && <style is:inline set:html={katexCss} />}
+    {import.meta.env.PROD && <script is:inline type="speculationrules" set:html={JSON.stringify(ahead)} />}
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Notes Cache home"><img src="/icon.svg" alt="" width="26" height="26" /><span>Notes Cache</span></a>
+      <nav class="tabs" aria-label="Main">
+        {tabs.map(([id, href, label]) => <a href={href} aria-current={tab === id ? 'page' : undefined}>{label}</a>)}
+      </nav>
+      <details class="menu">
+        <summary aria-label="Menu">
+          <svg width="14" height="11" viewBox="0 0 14 11" aria-hidden="true"><path d="M0 1h14M0 5.5h14M0 10h14" stroke="currentColor" stroke-width="1.5" /></svg>
+        </summary>
+        <div class="menu-panel">
+          <div>Guest<small>notes belong to this browser</small></div>
+          <button type="button" data-clear>Clear my notes</button>
+        </div>
+      </details>
+    </header>
+    <slot />
+    <footer class="site-footer">
+      <span>© <span data-year>{new Date().getFullYear()}</span> Notes Cache, a piece of paper in the cloud</span>
+      <Ticker />
+      <span class="footer-end"><span data-today>{day(Date.now())}</span><a href="mailto:solodevprep@gmail.com">solodevprep@gmail.com</a><span>n new note</span></span>
+    </footer>
+    <div class="toast" role="status" hidden></div>
+    <dialog>
+      <p></p>
+      <form method="dialog">
+        <button class="btn" value="no">Keep</button>
+        <button class="btn primary" value="yes"></button>
+      </form>
+    </dialog>
+  </body>
+</html>

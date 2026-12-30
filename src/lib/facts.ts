@@ -1,0 +1,42 @@
+// Shown one a minute in the footer. Keep each to a single short line.
+export const facts = [
+  // Maths
+  '111,111,111 × 111,111,111 = 12,345,678,987,654,321',
+  'The first 144 decimals of pi add up to 666.',
+  'A pizza with radius z and height a has a volume of pi · z · z · a.',
+  'There is no Roman numeral for zero.',
+  'Forty is the only number in English with its letters in alphabetical order.',
+  'With 23 people in a room, there is a better than even chance that two share a birthday.',
+  '2,520 is the smallest number that divides evenly by every number from 1 to 10.',
+  'Shuffle a deck of cards well and that order has almost certainly never existed before.',
+  'A Möbius strip has only one side and one edge.',
+  'Add up odd numbers from 1 and you always get a square: 1 + 3 + 5 + 7 = 16.',
+  // Science
+  'A day on Venus is longer than its year.',
+  'Sunlight takes about 8 minutes and 20 seconds to reach Earth.',
+  'An octopus has three hearts.',
+  'To a botanist, bananas are berries and strawberries are not.',
+  'Water grows by about 9% when it freezes.',
+  'A teaspoon of neutron star would weigh billions of tonnes.',
+  'Sharks have been around longer than trees.',
+  'Lightning heats the air to about five times the temperature of the surface of the Sun.',
+  'Sound travels more than four times faster in water than in air.',
+  'Your body makes over two million red blood cells every second.',
+  'Saturn is less dense than water.',
+  'Wombat droppings are shaped like cubes.',
+  'Footprints on the Moon can last for millions of years.',
+  // Quotes
+  '“If I have seen further, it is by standing on the shoulders of giants.” Isaac Newton',
+  '“The unexamined life is not worth living.” Socrates',
+  '“I think, therefore I am.” René Descartes',
+  '“In the fields of observation, chance favours only the prepared mind.” Louis Pasteur',
+  '“The Analytical Engine weaves algebraical patterns just as the Jacquard loom weaves flowers and leaves.” Ada Lovelace',
+  '“Brevity is the soul of wit.” William Shakespeare',
+  '“A journey of a thousand miles begins with a single step.” Lao Tzu',
+  '“We must know. We will know.” David Hilbert',
+  // Notes
+  'Press n to start a new note.',
+  'Paste a Mermaid diagram into a note and it draws itself.',
+  'Click a formula in the editor to change it.',
+  'Drop an .md file into a note and it keeps its format.',
+];

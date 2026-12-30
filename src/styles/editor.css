@@ -1,0 +1,43 @@
+.title-input { width: 100%; margin-bottom: 10px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); font-size: 20px; font-weight: 700; }
+.title-input:focus { outline: none; border-color: var(--ink); }
+.cover-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.upload { padding: 9px 14px; border: 1px dashed #ccc; background: var(--surface); color: var(--faint); font-size: 12.5px; cursor: pointer; }
+.upload:hover { border-color: var(--ink); color: var(--ink); }
+.linkish { padding: 4px; border: 0; background: none; color: var(--muted); font-size: 12px; text-decoration: underline; }
+.cover-small { display: block; width: fit-content; max-width: 100%; margin-bottom: 10px; padding: 0; border: 1px solid var(--border); background: var(--surface); cursor: zoom-in; }
+.cover-small:hover { border-color: var(--ink); }
+.cover-small img { display: block; max-width: 100%; max-height: 160px; }
+.editor-box { background: var(--surface); border: 1px solid var(--border); }
+.toolbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 2px; padding: 6px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.toolbar button { min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid transparent; background: none; font-size: 13px; }
+.toolbar button:hover { border-color: var(--border); }
+.toolbar button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+.link-form { display: flex; flex-basis: 100%; min-width: 0; gap: 6px; padding-top: 6px; }
+.link-form textarea { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid var(--border); font: 13px/1.4 ui-monospace, Consolas, monospace; resize: vertical; }
+.link-form input { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid var(--border); }
+.tiptap { min-height: min(380px, 60vh); padding: 24px 28px; outline: none; }
+.tiptap p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--muted); pointer-events: none; }
+.tiptap img.ProseMirror-selectednode { outline: 2px solid var(--ink); }
+.editor-foot { position: sticky; bottom: 0; z-index: 11; display: flex; align-items: center; gap: 8px; padding: 12px 0; background: var(--paper); }
+
+.tiptap .formula { cursor: pointer; border-radius: 4px; }
+.tiptap .formula:hover, .tiptap .ProseMirror-selectednode.formula { background: #eef2f6; }
+.prose .selectedCell { background: #dbeafe; }
+.tiptap :is(th, td) > :last-child { margin-bottom: 0; }
+#editor { min-height: min(380px, 60vh); }
+@media (max-width: 600px) { .tiptap { padding: 18px 16px; } }
+@media (pointer: coarse) {
+  .toolbar { padding: 4px; gap: 0; }
+  .toolbar button { min-width: 44px; height: 44px; font-size: 15px; }
+  .upload, .linkish { min-height: 44px; }
+  .linkish { padding-inline: 10px; }
+  .link-form textarea, .link-form input { min-height: 44px; font-size: 16px; }
+}
+/* Phones on their side: thin bars, so the words keep most of the screen. */
+@media (max-height: 480px) {
+  .toolbar { flex-wrap: nowrap; overflow-x: auto; }
+  .toolbar:has(.link-form:not([hidden])) { flex-wrap: wrap; }
+  .toolbar button { flex-shrink: 0; }
+  .editor-foot { padding: 6px 0; }
+  .cover-small img { max-height: 90px; }
+}

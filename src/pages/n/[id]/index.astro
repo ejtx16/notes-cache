@@ -1,0 +1,37 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Article from '../../../components/Article.astro';
+import NotFound from '../../../components/NotFound.astro';
+import { unchanged } from '../../../lib/http';
+import { getOwnNote } from '../../../lib/notes';
+import { day } from '../../../lib/dates';
+const note = await getOwnNote(Astro.params.id!, Astro.locals.guest);
+if (note && note.html === null) return Astro.redirect(`/n/${note.id}/edit`);
+if (!note) Astro.response.status = 404;
+const same = note && unchanged(Astro, note.updated_at, note.has_draft, note.starred, note.share_slug, note.likes);
+if (same) return same;
+---
+<Base title={note ? `${note.title} | Notes Cache` : 'Not found | Notes Cache'} tab="notes" math={!!note?.html?.includes('class="katex')}>
+  {note ? (
+    <main>
+      <div class="bar">
+        <a class="btn small" href="/notes">back</a>
+        <span class="meta">{[note.has_draft && 'unsaved changes', note.share_slug && `♥ ${note.likes}`].filter(Boolean).join(' · ')}</span>
+      </div>
+      <Article title={note.title} html={note.html!} words={note.words} cover={note.cover} date={day(note.updated_at)}>
+        <details class="menu note-menu" slot="tools">
+          <summary aria-label="Note actions" title="Note actions">
+            <svg width="4" height="16" viewBox="0 0 4 16" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.6" /><circle cx="2" cy="8" r="1.6" /><circle cx="2" cy="14" r="1.6" /></svg>
+          </summary>
+          <div class="menu-panel">
+            <a href={`/n/${note.id}/edit`}>edit</a>
+            <button type="button" data-action="star" data-id={note.id} aria-label="Favourite" aria-pressed={note.starred ? 'true' : 'false'}>{note.starred ? 'unfavourite' : 'favourite'}</button>
+            <button type="button" data-action="share" data-id={note.id}>{note.share_slug ? 'copy link' : 'share'}</button>
+            <button type="button" data-action="unshare" data-id={note.id} hidden={!note.share_slug}>stop sharing</button>
+            <button type="button" data-action="delete" data-id={note.id}>delete</button>
+          </div>
+        </details>
+      </Article>
+    </main>
+  ) : <NotFound />}
+</Base>

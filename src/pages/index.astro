@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import Crew from '../components/Crew.astro';
+import { samples } from '../lib/samples';
+---
+<Base title="Notes Cache" tab="samples">
+  <main class="with-crew">
+    <div class="page-head"><h1>Samples</h1><span class="meta">{samples.length} notes</span></div>
+    <ul class="cards">
+      {samples.map((s) => (
+        <li class="card">
+          <div class="thumb">{s.title[0]}</div>
+          <div class="card-body"><div class="card-title-row"><a class="card-title" href={`/samples/${s.id}`}>{s.title}</a></div><div class="excerpt">{s.excerpt}</div></div>
+        </li>
+      ))}
+    </ul>
+    <div class="hello">
+      <svg width="60" height="64" viewBox="0 0 60 64" aria-hidden="true">
+        <path class="line" pathLength="1" d="M40 62C54 42 46 20 30 5" />
+        <path class="head" d="M42 6.7 30 5l2.5 11.7" />
+      </svg>
+      <h2>I'm happy you're here!</h2>
+      <p>Open a sample above to get started.</p>
+    </div>
+    <div class="stage"><Crew /></div>
+    <a class="fab" href="/new" aria-label="New note">+</a>
+  </main>
+</Base>
+
+<style>
+  /* The crew stands on the footer's top edge. */
+  .with-crew { padding-bottom: 0; }
+  .with-crew .fab { margin-top: -64px; margin-bottom: 20px; }
+  .stage { width: min(400px, 60%); margin: auto auto 0; padding-top: 24px; }
+  .hello { margin-top: 14px; text-align: center; }
+  .hello svg { display: block; margin: 0 auto 8px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .hello h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+  .hello p { margin: 0; color: var(--muted); }
+  .line { stroke-dasharray: 1; }
+
+  /* The arrow draws itself, then nudges towards the samples. */
+  @media (prefers-reduced-motion: no-preference) {
+    .line { animation: draw .6s ease-out .9s backwards; }
+    .head { animation: show .2s ease-out 1.4s backwards; }
+    .hello svg { animation: nudge 3s ease-in-out 2s infinite; }
+  }
+  @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
+  @keyframes show { from { opacity: 0; } }
+  @keyframes nudge { 0%, 40%, 100% { transform: none; } 10%, 30% { transform: translateY(-5px); } 20% { transform: none; } }
+</style>

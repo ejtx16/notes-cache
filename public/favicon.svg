@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>.tile{fill:#0b0909}.base{fill:#6b6b6b}.fold{fill:#ddd}@media (prefers-color-scheme:dark){.tile{fill:#f5f5f5}.fold{fill:#6b6b6b}}</style>
+  <path class="base" d="M12 54h40l-2 6H12z"/>
+  <path class="tile" d="M12 4h30l18 18v26a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8V12a8 8 0 0 1 8-8z"/>
+  <path class="fold" d="M42 4l18 18H48a6 6 0 0 1-6-6z"/>
+</svg>

@@ -1,0 +1,56 @@
+---
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/prose.css';
+import '../../../styles/editor.css';
+import { getNoteToEdit } from '../../../lib/notes';
+import { renderDoc } from '../../../lib/render';
+const id = Astro.params.id!;
+const note = await getNoteToEdit(id, Astro.locals.guest);
+const doc = JSON.parse(note?.doc ?? 'null');
+const data = { id, saved: !!note?.saved, hasDraft: !!note?.has_draft, title: note?.title ?? '', cover: note?.cover ?? null, doc };
+// The words are on screen straight away. The editor takes over once it has loaded.
+let preview = note?.html ?? '';
+if (!preview && doc) {
+  try {
+    preview = renderDoc(doc).html;
+  } catch {} // a draft the server cannot show still opens in the editor
+}
+Astro.response.headers.set('cache-control', 'no-store');
+const tools = [
+  ['bold', 'Bold', 'B'], ['italic', 'Italic', 'I'], ['h2', 'Heading', 'H1'], ['h3', 'Subheading', 'H2'],
+  ['bullet', 'Bullet list', '•'], ['ordered', 'Numbered list', '1.'], ['quote', 'Quote', '”'],
+  ['justify', 'Justify', '☰'], ['link', 'Link', 'link'], ['image', 'Add image', 'image'],
+];
+---
+<Base title="Edit note | Notes Cache" tab="notes" math={preview.includes('class="katex')}>
+  <main>
+    <input class="title-input" id="title" placeholder="Untitled note" aria-label="Title" maxlength="300" autocomplete="off" value={data.title} />
+    <div class="cover-row">
+      <button class="upload" type="button" id="cover-button">+ Add cover image</button>
+      <button class="linkish" type="button" id="cover-remove" hidden>remove cover</button>
+      <input type="file" id="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden />
+    </div>
+    <button class="cover-small" type="button" id="cover-open" data-zoom aria-label="View cover image at original size" title="View original size" hidden={!data.cover}><img id="cover" alt="" src={data.cover ?? undefined} /></button>
+    <div class="editor-box">
+      <div class="toolbar" role="toolbar" aria-label="Formatting">
+        {tools.map(([cmd, label, face]) => <button type="button" data-cmd={cmd} aria-label={label} title={label} aria-pressed="false">{face}</button>)}
+        <form class="link-form" hidden>
+          <input type="text" inputmode="url" placeholder="https://…  (leave empty to remove the link)" aria-label="Link address" />
+          <button type="submit">apply</button>
+        </form>
+        <form class="link-form math-form" hidden>
+          <textarea rows="2" spellcheck="false" placeholder="LaTeX  (leave empty to remove the formula)" aria-label="Formula in LaTeX"></textarea>
+          <button type="submit">apply</button>
+        </form>
+      </div>
+      <div id="editor">{preview && <div class="tiptap prose" set:html={preview} />}</div>
+    </div>
+    <div class="editor-foot">
+      <span class="meta" id="status" role="status"></span>
+      <button class="btn" style="margin-left:auto" type="button" id="cancel">Cancel</button>
+      <button class="btn primary" type="button" id="save">Save</button>
+    </div>
+  </main>
+  <script type="application/json" id="note-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+  <script src="../../../scripts/editor.ts"></script>
+</Base>

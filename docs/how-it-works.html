@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>How Notes Cache works</title>
+<meta name="claude:search" content="Data flow diagrams and flowcharts for the Notes Cache web app: a context diagram, a level 1 DFD with processes and data stores, a level 2 DFD for pasting and drawing, and flowcharts for requests, writing and saving, pasting Markdown, Mermaid and LaTeX, and sharing. Also the database schema and the customer journey. Black and white technical diagrams with yellow data stores.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f5,#141313);--card:light-dark(#fff,#1e1d1d);--ink:light-dark(#0b0909,#f2f0ee);--mute:light-dark(#5c5a5a,#b3afac);--line:light-dark(#ddd,#3a3838);--store:light-dark(#ffe27a,#6b5510)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,Helvetica,sans-serif;overflow-x:clip}
+header,section{max-width:1240px;margin:auto;padding:28px max(4vw,16px)}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.05;margin:0 0 12px}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px}
+p{max-width:70ch;margin:0 0 14px}
+nav{display:flex;gap:20px;overflow-x:auto}
+nav a{flex:none;color:inherit;padding:10px 0}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line)}
+figure{margin:0}figcaption{color:var(--mute);font-size:14px;max-width:80ch;margin-top:10px}
+svg{display:block;width:100%;height:auto;min-width:980px;font:13px Arial,Helvetica,sans-serif;color:var(--ink)}
+svg text{fill:currentColor}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px;margin:0 0 14px;padding:0;list-style:none}
+.key i{display:inline-block;width:26px;height:16px;border:1.5px solid;vertical-align:-3px;margin-right:7px;background:var(--card)}
+.key .p{border-radius:8px}.key .d{background:var(--store);border-right:0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}
+.wide{overflow-x:auto;margin-top:18px}.wide table{min-width:760px}.wide td:first-child{white-space:nowrap}
+code{overflow-wrap:anywhere}
+:focus-visible{outline:2px solid;outline-offset:2px}
+</style></head><body>
+<header>
+<h1>How Notes Cache works</h1>
+<p>Each browser gets a private guest ID, and that ID owns its notes. Edits go to a draft. Readers of a shared link only ever see the last saved version. Pasted Markdown, Mermaid and LaTeX become formatted notes.</p>
+<nav aria-label="Diagrams"><a href="#context">Context DFD</a><a href="#level1">Level 1 DFD</a><a href="#level2">Paste and draw DFD</a><a href="#request">Request flow</a><a href="#write">Write and save flow</a><a href="#paste">Paste flow</a><a href="#share">Share and read flow</a><a href="#schema">Database schema</a><a href="#journey">Customer journey</a></nav>
+</header>
+
+<section id="context"><h2>Context DFD (level 0)</h2>
+<p>Who exchanges data with the app.</p>
+<figure><div class="scroll"><svg id="f0" viewBox="0 0 1160 330" role="img" aria-label="The note owner sends notes, pasted content, images and actions to Notes Cache and receives pages and a share link. A reader sends a link and likes and receives the saved note. Other websites supply images found in pasted content."></svg></div>
+<figcaption>There are no accounts. Owner and reader are both just browsers with a guest ID cookie.</figcaption></figure></section>
+
+<section id="level1"><h2>Data flow diagram (level 1)</h2>
+<ul class="key"><li><i></i>External entity</li><li><i class="p"></i>Process</li><li><i class="d"></i>Data store</li><li>Repeated stores share one ID</li></ul>
+<figure><div class="scroll"><svg id="f1" viewBox="0 0 1160 1010" role="img" aria-label="Seven processes move data between the owner, the reader, other websites, the notes and likes tables, the image bucket and a backup in the browser."></svg></div>
+<figcaption>D1 and D2 are tables in one Cloudflare D1 database. D3 is an R2 bucket. D4 is localStorage in the owner’s browser. Images copied from other websites are stored through process 6.</figcaption></figure></section>
+
+<section id="level2"><h2>Data flow diagram (level 2): paste and draw</h2>
+<p>Process 3 opened up, plus process 8, which draws diagrams and formulas once, when a note is saved. Diagrams are drawn in the owner’s browser, formulas on the server.</p>
+<figure><div class="scroll"><svg id="f5" viewBox="0 0 1160 480" role="img" aria-label="Pasted content is recognised, converted to note content, has its web images copied into the app, and is placed in the editor. When the note is saved, its diagrams and formulas are drawn once and stored, so a reader receives a finished article."></svg></div>
+<figcaption>Notes keep both the source and the drawing, so readers download no diagram or maths library. A diagram is only ever shown as an image, where browsers run no code. Notes saved before this change are drawn in the reader’s browser until they are saved again.</figcaption></figure></section>
+
+<section id="request"><h2>Flowchart: every request</h2>
+<p>The cookie check runs first for every page, image and API call.</p>
+<figure><div class="scroll"><svg id="f2" viewBox="0 0 1160 335" role="img" aria-label="A request gets a guest ID, then goes to a page or image, or to the API, which refuses calls from other sites."></svg></div>
+<figcaption>Owner queries always include the guest ID, so another browser gets “not found” rather than someone else’s note. A note page that has not changed since the last visit is answered with a short “use your copy” (304).</figcaption></figure></section>
+
+<section id="write"><h2>Flowchart: write, autosave and save</h2>
+<p>Autosave runs beside the writing. Only Save changes what readers see.</p>
+<figure><div class="scroll"><svg id="f3" viewBox="0 0 1160 1190" role="img" aria-label="Opening the editor restores any draft. Pauses trigger autosave. Save validates and publishes the saved version. Cancel deletes the draft."></svg></div>
+<figcaption>Draft and save requests queue one at a time, so a slow draft cannot land after a save.</figcaption></figure></section>
+
+<section id="paste"><h2>Flowchart: paste</h2>
+<p>What happens inside “Write, paste or add images”. The checks run left to right, and the first match wins.</p>
+<figure><div class="scroll"><svg id="f6" viewBox="0 0 1160 545" role="img" aria-label="A paste is checked for image files, plain paste, a formatted web page, and Mermaid, LaTeX or Markdown source. Recognised content is converted, web images are copied, and the result goes into the note."></svg></div>
+<figcaption>A pasted or dropped .md file is always read as Markdown. Content copied inside the editor skips these checks. Photos are shrunk to 1600 px and aimed at 300 KB. GIFs are left as they are. Each picture also gets a small copy for the notes list.</figcaption></figure></section>
+
+<section id="share"><h2>Flowchart: share, read and like</h2>
+<figure><div class="scroll"><svg id="f4" viewBox="0 0 1160 480" role="img" aria-label="The owner shares a saved note to get a secret link. A reader opening a live link sees the saved version and can like it. A dead link shows not found."></svg></div>
+<figcaption>Readers never get the draft. Sharing again after stopping makes a new link. The old one stays dead.</figcaption></figure></section>
+
+<section id="schema"><h2>Database schema</h2>
+<p>Two tables in Cloudflare D1, plus the two places outside the database that hold note data.</p>
+<ul class="key"><li><i class="d"></i>Database table</li><li><i></i>Kept outside the database</li><li>Arrows run from a reference to what it names</li></ul>
+<figure><div class="scroll"><svg id="f7" viewBox="0 0 1160 525" role="img" aria-label="The notes table holds the saved version and the draft in one row. Each like belongs to one note and one guest. Notes point to images in the bucket by address."></svg></div>
+<figcaption>Only the link from likes to notes is enforced by the database: deleting a note deletes its likes. One guest can like a note once. An index on owner and last save keeps the notes list fast. Dates are milliseconds since 1970.</figcaption></figure></section>
+
+<section id="journey"><h2>Customer journey</h2>
+<p>What an owner and a reader go through, from first visit to coming back. It follows how the app behaves today, and is not based on interviews with users.</p>
+<figure><div class="scroll"><svg id="f8" viewBox="0 0 1160 310" role="img" aria-label="The owner arrives, writes, saves and shares. The reader opens the link, reads and likes. The owner returns to see the likes, and a reader can start a note of their own."></svg></div>
+<figcaption>The share link is the only way a reader finds a note.</figcaption></figure>
+<div class="wide"><table><thead><tr><th>Stage</th><th>Who</th><th>Does</th><th>Gets</th><th>Can get in the way</th></tr></thead><tbody>
+<tr><td>1 Arrive</td><td>Owner</td><td>Opens the start page and a sample</td><td>Finished example notes, with no sign-up</td><td>Notes belong to this one browser, which is easy to miss</td></tr>
+<tr><td>2 Write</td><td>Owner</td><td>Presses n or +, then types or pastes</td><td>Formatted text, and “draft kept” after a pause</td><td>Offline, the draft stays in this browser until the server answers</td></tr>
+<tr><td>3 Save</td><td>Owner</td><td>Presses Save</td><td>The finished reading page</td><td>A very long note is refused and has to be split</td></tr>
+<tr><td>4 Share</td><td>Owner</td><td>Opens the note menu and presses share</td><td>“Link copied”</td><td>Anyone who has the link can read the note</td></tr>
+<tr><td>5 Read</td><td>Reader</td><td>Opens the link</td><td>The saved note, with reading time and contents if it is long</td><td>If sharing was stopped, “This note isn’t available”</td></tr>
+<tr><td>6 Like</td><td>Reader</td><td>Presses the heart</td><td>The count goes up by one</td><td>No way to leave a comment</td></tr>
+<tr><td>7 Return</td><td>Owner</td><td>Opens Notes</td><td>Their notes, drafts, favourites and likes</td><td>Clearing cookies loses access to every note</td></tr>
+</tbody></table></div></section>
+
+<section><h2>Where each process lives</h2>
+<table><thead><tr><th>Process</th><th>Code</th></tr></thead><tbody>
+<tr><td>1 Identify guest</td><td><code>src/middleware.ts</code></td></tr>
+<tr><td>2 List and show notes</td><td><code>src/pages/notes.astro</code>, <code>favourites.astro</code>, <code>n/[id]/index.astro</code></td></tr>
+<tr><td>3 Edit, paste, autosave</td><td><code>src/scripts/editor.ts</code>, <code>paste.ts</code>, <code>latex.ts</code>, <code>src/pages/api/notes/[id]/draft.ts</code></td></tr>
+<tr><td>4 Save note</td><td><code>saveNote</code> in <code>src/lib/notes.ts</code>, <code>src/lib/render.ts</code></td></tr>
+<tr><td>5 Star, share, delete</td><td><code>src/scripts/site.ts</code>, <code>src/pages/api/notes/</code></td></tr>
+<tr><td>6 Store and serve images</td><td><code>src/scripts/images.ts</code>, <code>src/pages/api/images.ts</code>, <code>src/pages/img/[key].ts</code></td></tr>
+<tr><td>7 Serve shared note and likes</td><td><code>src/pages/s/[slug].astro</code>, <code>src/pages/api/like/[slug].ts</code></td></tr>
+<tr><td>8 Draw diagrams and formulas</td><td><code>src/scripts/rich.ts</code> (diagrams), <code>saveNote</code> in <code>src/lib/notes.ts</code> (formulas)</td></tr>
+</tbody></table></section>
+
+<script>
+{
+// Each figure is a list of shapes (centre x, centre y, width, height, text) and arrows (path, label, label x, label y).
+// "|" in text starts a new line.
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const text=(s,x,y,a='middle',b='')=>{const l=s.split('|');return l.map((t,i)=>`<text x="${x}" y="${y+4.5+(i-(l.length-1)/2)*17}" text-anchor="${a}"${b}>${esc(t)}</text>`).join('')};
+const st='stroke="currentColor" stroke-width="1.5"',card='style="fill:var(--card)"';
+const box=(r,bold)=>(x,y,w,h,s)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${r<0?h/2:r}" ${st} ${card}/>`+text(s,x,y,'middle',bold?' font-weight="700"':'');
+const ent=box(0,1),proc=box(16),step=box(0),end=box(-1,1);
+const dec=(x,y,w,h,s)=>`<path d="M${x-w/2} ${y}L${x} ${y-h/2}L${x+w/2} ${y}L${x} ${y+h/2}Z" ${st} ${card}/>`+text(s,x,y);
+const store=(x,y,w,h,id,s)=>{const l=x-w/2,t=y-h/2;return `<rect x="${l}" y="${t}" width="${w}" height="${h}" style="fill:var(--store)"/><path d="M${l+w} ${t}H${l}V${t+h}H${l+w}M${l+38} ${t}V${t+h}" fill="none" ${st}/>`+text(id,l+19,y,'middle',' font-weight="700"')+text(s,l+38+(w-38)/2,y)};
+const go=(d,s='',x=0,y=0,a='middle')=>`<path d="${d}" fill="none" ${st} marker-end="url(#ar)"/>`+(s?text(s,x,y,a):'');
+// Straight horizontal arrow with its label just above.
+const h=(x1,x2,y,s)=>go(`M${x1} ${y}H${x2}`,s,(x1+x2)/2,y-11);
+const head='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" style="fill:var(--ink)"/></marker></defs>';
+const put=(id,...a)=>document.getElementById(id).innerHTML=(id==='f0'?head:'')+a.join('');
+
+// A table: left, top, width, title, rows of [column, type, meaning]. outside=1 for data that is not in the database.
+const tbl=(x,y,w,title,rows,outside)=>`<rect x="${x}" y="${y}" width="${w}" height="${32+rows.length*24}" ${st} ${card}/><rect x="${x}" y="${y}" width="${w}" height="32" ${st} style="fill:var(--${outside?'card':'store'})"/>`+text(title,x+12,y+16,'start',' font-weight="700"')
+ +rows.map(([c,t,m],i)=>{const cy=y+44+i*24;return (i?`<path d="M${x} ${cy-12}H${x+w}" stroke="var(--line)"/>`:'')+text(c,x+12,cy,'start')+(t?text(t,x+104,cy,'start'):'')+text(m,x+(t?172:104),cy,'start')}).join('');
+put('f7',
+ ent(95,128,150,56,'Guest|(browser cookie)'),
+ tbl(250,60,440,'notes',[['id','TEXT','primary key'],['owner_id','TEXT','guest ID of the owner'],['title','TEXT','saved title'],['excerpt','TEXT','first 160 characters, for the list'],['words','INTEGER','count, for the reading time'],['doc','TEXT','saved content for the editor, as JSON'],['html','TEXT','finished article; empty until saved'],['cover','TEXT','image address'],['thumb','TEXT','picture in the list: cover or first image'],['draft_title','TEXT','title not saved yet'],['draft_doc','TEXT','content not saved yet'],['draft_cover','TEXT','cover not saved yet'],['has_draft','INTEGER','0 or 1'],['starred','INTEGER','favourite, 0 or 1'],['share_slug','TEXT','unique; empty when not shared'],['created_at','INTEGER','first save or draft'],['updated_at','INTEGER','last save, sorts the list']]),
+ tbl(860,60,280,'likes',[['note_id','TEXT','key, part 1'],['guest_id','TEXT','key, part 2'],['created_at','INTEGER','when']]),
+ tbl(860,228,280,'Image bucket (R2)',[['id','','the picture'],['id.thumb','','small copy for the list']],1),
+ tbl(860,400,280,'Browser backup (localStorage)',[['nc.draft.id','','edits not sent yet']],1),
+ h(250,170,128,'belongs to'),go('M860 104H690','belongs to',775,93),text('1',700,119,'start'),text('many',850,119,'end'),
+ go('M1140 128H1152V24H95V100','made by',775,41),
+ go('M690 272H860','address in cover,|thumb and text',775,247));
+put('f8',
+ text('Owner',30,80,'start',' font-weight="700"'),text('Reader',30,235,'start',' font-weight="700"'),
+ step(200,80,150,60,'1 Arrive|look at samples'),step(400,80,150,60,'2 Write|type or paste'),step(600,80,150,60,'3 Save|see the result'),step(800,80,150,60,'4 Share|copy the link'),step(1050,80,170,60,'7 Return|see likes, edit again'),
+ step(600,235,150,60,'5 Read|the saved note'),step(800,235,150,60,'6 Like|one per guest'),end(1050,235,170,50,'Starts own note'),
+ go('M275 80H325'),go('M475 80H525'),go('M675 80H725'),
+ go('M800 110V157H600V205','link',700,146),h(675,725,235,''),go('M840 205V157H1000V110','like count',920,146),
+ go('M875 80H965','later',920,69),go('M875 235H965','maybe',920,224));
+put('f0',
+ ent(120,115,180,100,'Note owner|(guest browser)'),proc(580,115,220,140,'0|Notes Cache'),ent(1040,115,180,100,'Reader|(has the link)'),
+ h(210,470,90,'notes, pastes, images, actions'),h(470,210,145,'pages, share link'),
+ ent(580,285,180,50,'Other websites'),go('M580 260V186','images in pasted content',592,224,'start'),
+ h(950,690,90,'link request, like'),h(690,950,145,'saved note, like count'));
+
+put('f1',
+ ent(95,422.5,150,765,'Note owner'),ent(95,897.5,150,165,'Reader'),
+ proc(500,80,200,76,'1|Identify guest'),proc(500,210,200,76,'2|List and show notes'),proc(500,340,200,76,'3|Edit, paste, autosave'),
+ store(500,455,240,50,'D4','Browser draft backup'),
+ proc(500,570,200,76,'4|Save note'),proc(500,680,200,76,'5|Star, share, delete'),
+ proc(500,800,200,90,'6|Store and serve images'),proc(500,930,200,90,'7|Serve shared note|and likes'),
+ store(1030,80,220,60,'D2','Likes'),store(1030,440,220,560,'D1','Notes|(saved version|and draft)'),
+ store(1030,800,220,60,'D3','Images'),store(1030,895,220,50,'D1','Notes (repeated)'),store(1030,965,220,50,'D2','Likes (repeated)'),
+ h(170,400,65,'cookie, if any'),h(400,170,100,'new ID cookie'),h(600,765,80,'guest ID to 2-7'),
+ h(170,400,195,'page request'),h(400,170,230,'note cards, article'),
+ go('M920 95H810V195H600','like count',705,184),h(920,600,232,'cards, saved HTML'),
+ h(170,400,325,'text, pastes, cover'),h(400,170,360,'restored draft, status'),
+ h(600,920,325,'draft'),h(920,600,360,'draft or saved note'),
+ go('M430 378V430','unsent|edits',420,404,'end'),go('M475 430V378','recovered|edits',485,404,'start'),
+ ent(755,455,170,50,'Other websites'),go('M755 430V400H575V380','web images',665,389),
+ h(170,400,555,'save'),h(400,170,590,'saved, or error'),h(600,920,570,'title, document, safe HTML, excerpt'),
+ h(170,400,665,'star, share, delete'),h(400,170,700,'share link'),h(600,920,665,'star, link slug, deletion'),h(920,600,700,'link slug'),
+ h(170,400,766,'image, small copy'),h(400,170,796,'image'),h(400,170,834,'image'),
+ h(600,920,785,'file, small copy'),h(920,600,820,'file'),
+ h(170,400,910,'link, like on or off'),h(400,170,950,'article, like count'),
+ h(920,600,900,'saved HTML only'),go('M600 935H760V957H920','like',680,924),go('M920 980H740V962H600','count',670,975));
+
+put('f5',
+ ent(110,85,160,70,'Note owner'),proc(385,85,190,76,'3.1|Recognise format'),proc(665,85,190,76,'3.2|Convert to note content'),proc(960,85,200,76,'3.4|Place in note, preview'),
+ ent(385,250,190,60,'Other websites'),proc(665,250,190,76,'3.3|Copy and shrink images'),store(1000,250,220,60,'D3','Images'),
+ proc(145,405,210,76,'8|Draw diagrams|and formulas'),store(600,405,210,60,'D1','Notes'),ent(960,405,200,70,'Reader or owner'),
+ h(190,290,85,'paste'),h(480,570,85,'type, text'),h(760,860,85,'content'),
+ go('M640 123V212','image|addresses',630,168,'end'),go('M690 212V123','new image|links',700,168,'start'),
+ h(480,570,250,'image file'),h(760,890,250,'by process 6'),
+ go('M1010 123V165H1110','content to 4 and D4',1055,184),
+ go('M145 315V367','note from 3.4,|at save',157,330,'start'),h(250,495,405,'source, drawings'),h(705,860,405,'finished article'));
+
+put('f6',
+ end(75,80,130,50,'Owner pastes'),
+ dec(260,80,160,110,'Image file?'),dec(470,80,170,110,'Ctrl+Shift+V, or|in a code block?'),dec(690,80,170,110,'Formatted|web page?'),dec(910,80,180,120,'Mermaid, LaTeX|or Markdown?'),
+ end(1085,220,130,56,'Paste as|plain text'),
+ step(260,220,170,60,'Shrink, upload,|insert the image'),end(470,220,170,56,'Paste as|plain text'),
+ step(690,220,170,60,'Tidy HTML, read|its formulas'),step(910,220,170,60,'Turn the source|into HTML'),
+ dec(800,365,180,100,'Web images|inside?'),step(500,365,210,60,'Copy them into the app.|If one fails, keep its text'),
+ step(800,490,200,56,'Put it in the note,|format kept'),end(1050,490,180,56,'Preview diagrams|and formulas'),
+ go('M140 80H180'),go('M340 80H385','no',360,69),go('M555 80H605','no',578,69),go('M775 80H820','no',796,69),go('M1000 80H1085V192','no',1040,69),
+ go('M260 135V190','yes',272,162,'start'),go('M470 135V192','yes',482,162,'start'),go('M690 135V190','yes',702,162,'start'),go('M910 140V190','yes',922,165,'start'),
+ go('M690 250V285H780V326'),go('M910 250V285H820V326'),
+ go('M710 365H605','yes',658,354),go('M800 415V462','no',812,438,'start'),go('M500 395V490H700'),go('M900 490H960'));
+
+put('f2',
+ end(90,80,140,50,'Request arrives'),dec(310,80,190,110,'Valid guest|cookie?'),step(310,240,190,60,'Make a random ID|and set the cookie'),
+ step(530,80,150,60,'Attach guest ID|to the request'),dec(740,80,170,110,'API call?'),
+ step(960,80,160,60,'Load page or image'),end(960,170,160,44,'Send HTML or file'),
+ dec(740,240,190,110,'Sent from|another site?'),step(960,240,160,50,'Act as this guest'),end(960,305,160,40,'Send JSON result'),
+ end(530,240,150,50,'Refuse with 403'),
+ go('M160 80H215'),go('M405 80H455','yes',428,69),go('M310 135V210','no',322,170,'start'),go('M405 240H430V95H455'),
+ go('M605 80H655'),go('M825 80H880','no',850,69),go('M960 110V148'),go('M740 135V185','yes',752,158,'start'),
+ go('M835 240H880','no',856,229),go('M645 240H605','yes',626,229),go('M960 265V285'));
+
+put('f3',
+ end(480,40,200,44,'Press n or +'),step(480,130,220,56,'Make a note ID|and open the editor'),end(180,130,180,50,'Edit an existing note'),
+ dec(480,240,220,100,'Backup left in|this browser?'),step(790,240,220,56,'Load the backup and|send it to the server'),
+ step(480,350,220,56,'Load server draft, else|saved note, else blank'),
+ step(480,450,220,60,'Write, paste|or add images'),
+ step(790,440,220,56,'After 0.4 s pause:|copy to this browser'),step(790,550,220,56,'After 1.5 s pause:|send draft to server'),
+ dec(790,670,200,100,'Server took it?'),step(790,790,220,56,'Keep browser copy,|retry in 10 s'),end(1040,670,180,70,'Remove browser copy,|show “draft kept”'),
+ dec(480,580,200,100,'Save or cancel?'),
+ dec(180,580,200,120,'No changes, or|discard agreed?'),step(180,710,220,56,'Delete the draft, and any|note never saved'),end(180,810,200,50,'Back to note or list'),
+ step(480,710,220,56,'Draw diagrams, send|them with the note'),step(480,820,220,56,'Check size, build HTML|with formulas drawn'),dec(480,940,200,100,'Accepted?'),
+ step(480,1060,220,56,'Store as saved version,|clear the draft'),end(480,1150,200,44,'Open the reading page'),
+ go('M480 62V102'),go('M480 158V190'),go('M270 130H320V215H424'),
+ go('M590 240H680','yes',635,229),go('M480 290V322','no',492,306,'start'),go('M790 268V400H540V420'),go('M450 378V420'),
+ go('M590 440H680','pause',635,429),go('M790 468V522'),go('M790 578V620'),go('M890 670H950','yes',918,659),go('M790 720V762','no',802,741,'start'),
+ go('M680 790H650V550H680'),
+ go('M480 480V530'),go('M380 580H280','cancel',330,569),go('M480 630V682','save',492,656,'start'),
+ go('M80 580H40V450H370','no, keep writing',200,439),go('M180 640V682','yes',192,661,'start'),go('M180 738V785'),
+ go('M480 738V792'),go('M480 848V890'),go('M480 990V1032','yes',492,1011,'start'),go('M480 1088V1128'),
+ go('M580 940H620V468H590','no: show why,|keep writing',632,925,'start'));
+
+put('f4',
+ end(110,80,160,50,'Owner presses share'),dec(330,80,180,100,'Note saved?'),end(330,190,170,44,'Refuse: save it first'),
+ step(580,80,200,60,'Make a secret link,|or reuse the current one'),end(820,80,170,50,'Link copied'),
+ step(1050,80,170,56,'Owner may press|stop sharing'),end(1050,185,170,50,'Link erased'),
+ end(110,340,160,50,'Reader opens link'),dec(330,340,180,100,'Link still on?'),end(330,445,170,44,'Not available (404)'),
+ step(580,340,200,60,'Show the saved version,|already drawn'),step(820,340,170,56,'Reader presses|or undoes like'),end(1050,340,170,60,'Keep one per guest,|return new count'),
+ go('M190 80H240'),go('M420 80H480','yes',448,69),go('M330 130V168','no',342,150,'start'),go('M680 80H735'),go('M905 80H965'),go('M1050 108V160'),
+ go('M820 105V245H110V315','link sent to reader',580,234),
+ go('M190 340H240'),go('M420 340H480','yes',448,329),go('M330 390V423','no',342,407,'start'),go('M680 340H735'),go('M905 340H965'));
+}
+</script></body></html>

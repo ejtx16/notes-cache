@@ -1,0 +1,16 @@
+---
+import Crew from './Crew.astro';
+---
+<div class="welcome">
+  <div class="stage"><Crew /></div>
+  <h2>Welcome to Notes Cache</h2>
+  <p>A piece of paper in the cloud. Press n any time to start a note.</p>
+  <a class="btn primary" href="/new">Write your first note</a>
+</div>
+
+<style>
+  .welcome { padding: 36px 20px 40px; text-align: center; background: var(--surface); border: 1px solid var(--border); }
+  .stage { width: min(320px, 100%); margin: 0 auto 24px; }
+  h2 { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
+  p { margin: 0 0 20px; color: var(--muted); }
+</style>

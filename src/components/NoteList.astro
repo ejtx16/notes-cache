@@ -1,0 +1,45 @@
+---
+import { listNotes, PAGE_SIZE } from '../lib/notes';
+import { day, pageParam } from '../lib/dates';
+import Welcome from './Welcome.astro';
+interface Props { heading: string; starred?: boolean; empty: string; welcome?: boolean }
+const { heading, starred = false, empty, welcome = false } = Astro.props;
+const page = pageParam(Astro.url);
+// Asked for here, not in the page, so the top of the page is sent before the database answers.
+const { notes, total } = await listNotes(Astro.locals.guest, page, starred);
+const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+---
+<main>
+  <div class="page-head"><h1>{heading}</h1><span class="meta">{total} {total === 1 ? 'note' : 'notes'}</span></div>
+  {total === 0 && welcome && <Welcome />}
+  {notes.length === 0 && !(total === 0 && welcome) && <div class="empty"><strong>Nothing here yet</strong>{empty}</div>}
+  <ul class="cards">
+    {notes.map((n) => {
+      const title = (n.saved ? n.title : n.draft_title) || 'Untitled note';
+      return (
+        <li class="card">
+          <div class="thumb">{n.thumb ? <img src={`${n.thumb}?s`} alt="" width="64" height="64" loading="lazy" decoding="async" /> : [...title][0]!.toUpperCase()}</div>
+          <div class="card-body">
+            <div class="card-title-row"><a class="card-title" href={n.saved ? `/n/${n.id}` : `/n/${n.id}/edit`}>{title}</a></div>
+            <div class="meta">
+              {[day(n.updated_at), n.has_draft && (n.saved ? 'unsaved changes' : 'draft'), n.share_slug && 'shared', n.likes > 0 && `♥ ${n.likes}`].filter(Boolean).join(' · ')}
+            </div>
+            <div class="excerpt">{n.saved ? n.excerpt || 'No text' : 'Not saved yet'}</div>
+          </div>
+          <div class="card-actions">
+            <button class="btn small" type="button" data-action="star" data-id={n.id} aria-label={`Favourite ${title}`} aria-pressed={n.starred ? 'true' : 'false'}>{n.starred ? '★' : '☆'}</button>
+            {!!n.saved && <button class="btn small" type="button" data-action="share" data-id={n.id}>{n.share_slug ? 'copy link' : 'share'}</button>}
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+  {pages > 1 && (
+    <nav class="pager" aria-label="Pages">
+      {page > 1 ? <a class="btn small" href={`?page=${page - 1}`}>newer</a> : <span />}
+      <span class="meta">{page} of {pages}</span>
+      {page < pages ? <a class="btn small" href={`?page=${page + 1}`}>older</a> : <span />}
+    </nav>
+  )}
+  <a class="fab" href="/new" aria-label="New note">+</a>
+</main>

@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { HttpError } from './errors';
+import { libraryIds } from './library';
 import { KATEX } from './math';
 import { isImageSrc, renderDoc, type DocNode, type Drawn } from './render';
 import { deleteAllImages, withCleanUp } from './storage';
@@ -44,7 +45,10 @@ const bytes = (s: string) => new TextEncoder().encode(s).length;
 const LIKES = '(SELECT COUNT(*) FROM likes l WHERE l.note_id = n.id) AS likes';
 
 export async function listNotes(owner: string, page: number, starredOnly = false) {
-  const where = `n.owner_id = ?1${starredOnly ? ' AND n.starred = 1' : ''}`;
+  // A copy of a built-in note stays on Favourites only. Once unstarred it is listed here, so it is never lost.
+  const where = starredOnly
+    ? 'n.owner_id = ?1 AND n.starred = 1'
+    : `n.owner_id = ?1 AND NOT (n.starred = 1 AND n.id IN (${libraryIds.map((id) => `'${id}'`).join(', ')}))`;
   const [rows, total] = await env.DB.batch<any>([
     env.DB.prepare(
       `SELECT n.id, n.title, n.draft_title, n.excerpt, n.thumb, n.has_draft, n.html IS NOT NULL AS saved,

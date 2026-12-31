@@ -1,7 +1,8 @@
 import { env } from 'cloudflare:workers';
-import { api } from '../../lib/http';
+import { HttpError } from '../../lib/errors';
+import { api, visitor } from '../../lib/http';
 import { IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from '../../lib/limits';
-import { HttpError } from '../../lib/notes';
+import { deleteImages, reserveImage } from '../../lib/storage';
 
 // Trust the file's own first bytes, not the type the browser claims.
 function sniff(b: Uint8Array) {
@@ -17,7 +18,7 @@ const MAX_THUMB_BYTES = 100_000;
 
 // The body is a small square for the notes list, x-thumb-bytes long, and then the picture.
 // The picture goes to storage as it arrives, since a Worker has only 128 MB of memory.
-export const POST = api(async ({ request }) => {
+export const POST = api(async ({ request, locals }) => {
   const thumbSize = Number(request.headers.get('x-thumb-bytes') ?? 0);
   if (!Number.isInteger(thumbSize) || thumbSize < 0 || thumbSize > MAX_THUMB_BYTES) throw new HttpError(400, 'Bad request');
   const size = Number(request.headers.get('content-length')) - thumbSize;
@@ -42,6 +43,9 @@ export const POST = api(async ({ request }) => {
     throw new HttpError(415, 'Use a JPEG, PNG, GIF or WebP image');
   }
 
+  const key = crypto.randomUUID();
+  await reserveImage(key, locals.guest, visitor(request), size + thumbSize);
+
   // Fails if the body is longer or shorter than the size it claimed.
   const { readable, writable } = new FixedLengthStream(size);
   const copy = async () => {
@@ -55,12 +59,16 @@ export const POST = api(async ({ request }) => {
       throw err;
     }
   };
-  const key = crypto.randomUUID();
   const thumbType = sniff(thumb);
-  await Promise.all([
-    env.IMAGES_BUCKET.put(key, readable, { httpMetadata: { contentType } }),
-    copy(),
-    thumbType && env.IMAGES_BUCKET.put(`${key}.thumb`, thumb, { httpMetadata: { contentType: thumbType } }),
-  ]);
+  try {
+    await Promise.all([
+      env.IMAGES_BUCKET.put(key, readable, { httpMetadata: { contentType } }),
+      copy(),
+      thumbType && env.IMAGES_BUCKET.put(`${key}.thumb`, thumb, { httpMetadata: { contentType: thumbType } }),
+    ]);
+  } catch (err) {
+    await deleteImages([key]); // gives back the space set aside
+    throw err;
+  }
   return { src: `/img/${key}` };
-});
+}, 'IMAGE_LIMIT');

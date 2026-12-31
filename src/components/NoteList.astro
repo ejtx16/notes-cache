@@ -11,6 +11,7 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 ---
 <main>
   <div class="page-head"><h1>{heading}</h1><span class="meta">{total} {total === 1 ? 'note' : 'notes'}</span></div>
+  {welcome && <p class="notice">Your notes can only be opened in this browser. If you clear its cookies or switch device, you lose access to them.</p>}
   {total === 0 && welcome && <Welcome />}
   {notes.length === 0 && !(total === 0 && welcome) && <div class="empty"><strong>Nothing here yet</strong>{empty}</div>}
   <ul class="cards">

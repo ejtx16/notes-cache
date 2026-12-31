@@ -26,8 +26,8 @@ No Cloudflare account is needed.
 
 ## Database schema
 
-Two tables in Cloudflare D1, created by `migrations/0001_init.sql`. The guest is a cookie and images are
-files in an R2 bucket, so neither is a table. Only the link from likes to notes is enforced by the database.
+Notes and likes are in Cloudflare D1. The guest is a cookie and images are files in an R2 bucket. Three small
+tables, not drawn here, look after storage: `images` (who added each file), `storage` (total size) and `usage` (today's limits). Only the link from likes to notes is enforced by the database.
 
 ```mermaid
 erDiagram
@@ -110,7 +110,7 @@ Works from folded phones (280 px) to 4K screens, upright and sideways, with bigg
 
 - Accounts: each browser is its own guest, so clearing cookies loses access to your notes
 - Share links open only on this computer until the app is online
-- Search, tags, rate limits, reporting abusive notes, and clean-up of images no note uses
+- Search, tags, and clean-up of images that were never saved in a note
 
 ## Putting it online
 
@@ -120,7 +120,8 @@ Follow [docs/hosting.md](docs/hosting.md), step by step. When you run locally, t
 ## Where things are
 
 - `src/pages`: pages and the API
-- `src/lib/notes.ts`: all database queries
+- `src/lib/notes.ts`: note and like queries
+- `src/lib/storage.ts`: daily limits, and deleting images with their note
 - `src/lib/render.ts`: turns editor content into safe HTML
 - `src/scripts/editor.ts`: the editor, drafts and images
 - `src/scripts/rich.ts`: draws diagrams, and formulas in the editor

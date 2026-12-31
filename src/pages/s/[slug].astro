@@ -5,11 +5,13 @@ import NotFound from '../../components/NotFound.astro';
 import { unchanged } from '../../lib/http';
 import { getSharedNote } from '../../lib/notes';
 import { day } from '../../lib/dates';
+import { CONTACT_EMAIL } from '../../lib/contact';
 const slug = Astro.params.slug!;
 const note = await getSharedNote(slug, Astro.locals.guest);
 if (!note) Astro.response.status = 404;
 const same = note && unchanged(Astro, note.updated_at, note.likes, note.liked);
 if (same) return same;
+const report = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Report a shared note')}&body=${encodeURIComponent(`Note: ${Astro.url.origin}/s/${slug}\n\nWhat is wrong with it?\n`)}`;
 ---
 <Base title={note?.title ?? 'Not found | Notes Cache'} description={note ? note.excerpt || 'A note on Notes Cache' : undefined} image={note?.cover} math={!!note?.html?.includes('class="katex')}>
   {note ? (
@@ -17,6 +19,7 @@ if (same) return same;
       <Article title={note.title} html={note.html!} words={note.words} cover={note.cover} date={day(note.updated_at)}>
         <div class="like-row">
           <button class="btn like" type="button" data-action="like" data-slug={slug} aria-label="Like" aria-pressed={note.liked ? 'true' : 'false'}>♥ <span data-count>{note.likes}</span></button>
+          <a class="meta" href={report}>Report this note</a>
         </div>
       </Article>
     </main>

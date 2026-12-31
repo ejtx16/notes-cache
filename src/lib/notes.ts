@@ -1,6 +1,8 @@
 import { env } from 'cloudflare:workers';
+import { HttpError } from './errors';
 import { KATEX } from './math';
 import { isImageSrc, renderDoc, type DocNode, type Drawn } from './render';
+import { deleteAllImages, withCleanUp } from './storage';
 
 export const PAGE_SIZE = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -36,12 +38,6 @@ export interface Note {
   share_slug: string | null;
   updated_at: number;
   likes: number;
-}
-
-export class HttpError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
 }
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
@@ -90,6 +86,12 @@ export function getSharedNote(slug: string, guest: string) {
   )
     .bind(slug, guest)
     .first<Pick<Note, 'title' | 'html' | 'words' | 'cover' | 'updated_at' | 'likes'> & { excerpt: string; liked: number }>();
+}
+
+/** Whether a note is there, and how large the whole database is. */
+export async function findNote(id: string) {
+  const { results, meta } = await env.DB.prepare('SELECT 1 FROM notes WHERE id = ?').bind(id).all();
+  return { exists: results.length > 0, databaseBytes: meta.size_after };
 }
 
 function readInput(body: any) {
@@ -146,7 +148,7 @@ export async function saveNote(id: string, owner: string, body: unknown) {
   const now = Date.now();
   const flat = out.text.replace(/\s+/g, ' ');
   const excerpt = flat.length > 160 ? flat.slice(0, 160).trimEnd() + '…' : flat;
-  mustChange(
+  await withCleanUp(id, owner, async () => mustChange(
     await env.DB.prepare(
       `INSERT INTO notes (id, owner_id, title, doc, html, excerpt, words, cover, thumb, created_at, updated_at)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)
@@ -154,25 +156,28 @@ export async function saveNote(id: string, owner: string, body: unknown) {
          updated_at = ?10, draft_title = NULL, draft_doc = NULL, draft_cover = NULL, has_draft = 0
        WHERE owner_id = ?2`,
     ).bind(id, owner, title || 'Untitled note', json, out.html, excerpt, out.words, cover, cover ?? out.firstImage, now).run(),
-  );
+  ));
 }
 
 /** Cancel: drop the draft, and the note too if it was never saved. */
 export async function discardDraft(id: string, owner: string) {
-  await env.DB.batch([
+  await withCleanUp(id, owner, () => env.DB.batch([
     env.DB.prepare('DELETE FROM notes WHERE id = ? AND owner_id = ? AND html IS NULL').bind(id, owner),
     env.DB.prepare(
       'UPDATE notes SET draft_title = NULL, draft_doc = NULL, draft_cover = NULL, has_draft = 0 WHERE id = ? AND owner_id = ?',
     ).bind(id, owner),
-  ]);
+  ]));
 }
 
 export async function deleteNote(id: string, owner: string) {
-  mustChange(await env.DB.prepare('DELETE FROM notes WHERE id = ? AND owner_id = ?').bind(id, owner).run());
+  await withCleanUp(id, owner, async () =>
+    mustChange(await env.DB.prepare('DELETE FROM notes WHERE id = ? AND owner_id = ?').bind(id, owner).run()),
+  );
 }
 
-export function clearNotes(owner: string) {
-  return env.DB.prepare('DELETE FROM notes WHERE owner_id = ?').bind(owner).run();
+export async function clearNotes(owner: string) {
+  await env.DB.prepare('DELETE FROM notes WHERE owner_id = ?').bind(owner).run();
+  await deleteAllImages(owner);
 }
 
 export async function setStar(id: string, owner: string, on: boolean) {

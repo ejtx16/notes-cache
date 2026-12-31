@@ -61,7 +61,7 @@ main:has(.article) { max-width: 944px; }
 .copy-code:hover { border-color: var(--ink); }
 /* Under a drawn diagram, not on top of it. */
 .code-box:has(pre[hidden]) .copy-code { position: static; display: block; margin: -8px 0 16px; }
-.like-row { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border); }
+.like-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border); }
 .like[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 @media (max-width: 600px) {

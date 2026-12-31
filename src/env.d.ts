@@ -2,6 +2,10 @@ declare namespace Cloudflare {
   interface Env {
     DB: D1Database;
     IMAGES_BUCKET: R2Bucket;
+    IMAGE_LIMIT: RateLimit;
+    WRITE_LIMIT: RateLimit;
+    NEW_NOTE_LIMIT: RateLimit;
+    LIKE_LIMIT: RateLimit;
   }
 }
 declare namespace App {

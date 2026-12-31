@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { day } from '../lib/dates';
+import { CONTACT_EMAIL } from '../lib/contact';
 import Ticker from '../components/Ticker.astro';
 import katexCss from 'katex/dist/katex.min.css?inline';
 interface Props { title: string; tab?: 'notes' | 'favourites' | 'samples'; description?: string; noindex?: boolean; image?: string | null; math?: boolean }
@@ -51,7 +52,7 @@ const ahead = {
     <footer class="site-footer">
       <span>© <span data-year>{new Date().getFullYear()}</span> Notes Cache, a piece of paper in the cloud</span>
       <Ticker />
-      <span class="footer-end"><span data-today>{day(Date.now())}</span><a href="mailto:solodevprep@gmail.com">solodevprep@gmail.com</a><span>n new note</span></span>
+      <span class="footer-end"><span data-today>{day(Date.now())}</span><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a><span>n new note</span></span>
     </footer>
     <div class="toast" role="status" hidden></div>
     <dialog>

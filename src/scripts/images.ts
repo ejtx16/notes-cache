@@ -76,7 +76,10 @@ async function shrink(file: Blob) {
     small = await compress(canvas, quality, photo);
     if (!small || small.size <= TARGET_BYTES) break;
   }
-  return small && (svg || scale < 1 || small.size < file.size) ? { file: small, thumb, width: canvas.width, height: canvas.height } : own;
+  // A camera writes where a photo was taken into the file. Drawing it again leaves that out,
+  // so the original is only kept when it carries no such details.
+  const redraw = svg || photo || scale < 1 || /exif/i.test(await file.text());
+  return small && (redraw || small.size < file.size) ? { file: small, thumb, width: canvas.width, height: canvas.height } : own;
 }
 
 export async function uploadImage(file: Blob): Promise<string> {

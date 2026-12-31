@@ -3,15 +3,19 @@ import Base from '../../../layouts/Base.astro';
 import Article from '../../../components/Article.astro';
 import NotFound from '../../../components/NotFound.astro';
 import { unchanged } from '../../../lib/http';
+import { getLibraryNote } from '../../../lib/library';
 import { getOwnNote } from '../../../lib/notes';
 import { day } from '../../../lib/dates';
 const note = await getOwnNote(Astro.params.id!, Astro.locals.guest);
 if (note && note.html === null) return Astro.redirect(`/n/${note.id}/edit`);
-if (!note) Astro.response.status = 404;
-const same = note && unchanged(Astro, note.updated_at, note.has_draft, note.starred, note.share_slug, note.likes);
+const builtIn = note ? undefined : getLibraryNote(Astro.params.id!);
+if (!note && !builtIn) Astro.response.status = 404;
+const same = note
+  ? unchanged(Astro, note.updated_at, note.has_draft, note.starred, note.share_slug, note.likes)
+  : builtIn && unchanged(Astro, 'built-in');
 if (same) return same;
 ---
-<Base title={note ? `${note.title} | Notes Cache` : 'Not found | Notes Cache'} tab="notes" math={!!note?.html?.includes('class="katex')}>
+<Base title={`${(note ?? builtIn)?.title ?? 'Not found'} | Notes Cache`} tab={builtIn ? 'favourites' : 'notes'} math={!!note?.html?.includes('class="katex')}>
   {note ? (
     <main>
       <div class="bar">
@@ -32,6 +36,11 @@ if (same) return same;
           </div>
         </details>
       </Article>
+    </main>
+  ) : builtIn ? (
+    <main>
+      <div class="bar"><a class="btn small" href="/favourites">back</a></div>
+      <Article title={builtIn.title} html={builtIn.html} words={builtIn.words} />
     </main>
   ) : <NotFound />}
 </Base>

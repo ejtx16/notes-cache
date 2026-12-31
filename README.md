@@ -121,6 +121,7 @@ Follow [docs/hosting.md](docs/hosting.md), step by step. When you run locally, t
 
 - `src/pages`: pages and the API
 - `src/lib/notes.ts`: note and like queries
+- `src/lib/library.json`: the built-in notes on the Favourites page, the same for every visitor
 - `src/lib/storage.ts`: daily limits, and deleting images with their note
 - `src/lib/render.ts`: turns editor content into safe HTML
 - `src/scripts/editor.ts`: the editor, drafts and images

@@ -1,1 +1,1 @@
-text heavy note app normal text, md file, mermaid, and latex
+text heavy note app for normal text, md file, mermaid, and latex

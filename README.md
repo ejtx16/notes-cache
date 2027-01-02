@@ -1,7 +1,5 @@
 ![Notes Cache: a piece of paper in the cloud](docs/banner.png)
 
-# Notes Cache
-
 A lightweight notes app for short notes and long articles. Write plain text, or paste Markdown, Mermaid and LaTeX.
 
 - **Try it:** https://note-cache.solodevprep.workers.dev
